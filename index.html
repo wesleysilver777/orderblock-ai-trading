@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07110f">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>OrderBlock AI Trading | DEMO v1.5</title>
+<!-- Gráfico nativo em Canvas: não depende de bibliotecas externas ou CDN. -->
+<style>
+:root{--bg:#07100f;--panel:#0d1917;--panel2:#10221e;--line:#1d3730;--text:#e8f3ef;--muted:#8ca69d;--green:#20d695;--red:#ff5574;--amber:#e9bb57;--cyan:#51c9e8}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 20% -10%,#123329 0,transparent 38%),var(--bg);color:var(--text);font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+header{height:68px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 24px;background:#081310e8;position:sticky;top:0;z-index:5;backdrop-filter:blur(12px)}
+.brand{display:flex;align-items:center;gap:12px;font-size:19px;font-weight:800;letter-spacing:-.5px}.logo{width:30px;height:30px;border-radius:9px;background:linear-gradient(145deg,#24e1a0,#087b5b);display:grid;place-items:center;color:#06251b;font-weight:900}
+.tag{font-size:10px;color:#74dcb4;border:1px solid #245542;border-radius:20px;padding:4px 8px;letter-spacing:.8px}
+main{max-width:1440px;margin:auto;padding:22px 24px 40px}.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+select,input,button{font:inherit;color:var(--text);background:#10201c;border:1px solid #29463d;border-radius:9px;padding:10px 12px;outline:none}select:focus,input:focus{border-color:var(--green)}button{cursor:pointer;background:#123b2d;border-color:#1e7858;font-weight:700}button:hover{filter:brightness(1.15)}button.secondary{background:#10201c;border-color:#29463d;color:#c4d6cf}button:disabled{opacity:.5;cursor:wait}
+.keybox{display:flex;gap:8px;align-items:center;margin-left:auto}.keybox input{width:220px}.hint{color:var(--muted);font-size:11px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.card,.panel{background:linear-gradient(160deg,#10201c,#0b1513);border:1px solid var(--line);border-radius:14px}
+.card{padding:14px 16px;min-height:88px}.kicker{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:1px}.value{font-size:23px;font-weight:800;letter-spacing:-.6px;margin-top:5px}.positive{color:var(--green)}.negative{color:var(--red)}.neutral{color:var(--amber)}
+.layout{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(280px,.8fr);gap:14px}
+.panel{padding:16px;min-width:0}.panelhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.panel h2{font-size:14px;margin:0;font-weight:750}.sub{color:var(--muted);font-size:11px}
+#chart{height:440px;width:100%}.chartfoot{display:flex;justify-content:space-between;gap:10px;margin-top:8px;color:var(--muted);font-size:11px;flex-wrap:wrap}
+.side{display:flex;flex-direction:column;gap:14px}.signal{padding:14px;border-radius:12px;background:#10221e;border:1px solid #24463b}.signalrow{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.pill{border-radius:20px;padding:4px 9px;font-size:10px;font-weight:800;letter-spacing:.5px}.bull{background:#103d2c;color:#5bf0b0}.bear{background:#451b29;color:#ff8da3}.wait{background:#3b321c;color:#f1d27b}
+.statlist{display:grid;gap:10px}.stat{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #1a3029;padding-bottom:8px}.stat:last-child{border:0;padding:0}.stat span:first-child{color:var(--muted)}.stat strong{text-align:right}
+.watchlist{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}.pair{padding:12px;background:#0e1b18;border:1px solid var(--line);border-radius:11px;cursor:pointer}.pair:hover,.pair.active{border-color:#2b966d;background:#11251f}.pair b{display:block;font-size:12px}.pair small{color:var(--muted)}.pair .dir{float:right;font-size:10px;font-weight:800}
+.notice{margin-top:14px;padding:12px 14px;border-radius:10px;border:1px solid #594b27;background:#211d12;color:#d8c78e;font-size:12px}
+.log{margin-top:14px;color:var(--muted);font-size:11px;min-height:18px}.footer{color:#668078;font-size:10px;text-align:center;margin-top:22px}
+#tradeTable th,#tradeTable td{padding:9px 7px;border-bottom:1px solid #1a3029;white-space:nowrap}#tradeTable tbody tr:last-child td{border-bottom:0}
+#paperPanel .toolbar>*{flex:0 1 auto}#paperPanel .grid .card{min-height:82px}
+@media(max-width:560px){#paperPanel .grid{grid-template-columns:repeat(2,minmax(0,1fr))}#agentsGrid{grid-template-columns:repeat(2,minmax(0,1fr))}#paperPanel .toolbar>*{flex:1}}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,1fr)}.watchlist{grid-template-columns:repeat(2,1fr)}.keybox{margin-left:0;width:100%}.keybox input{flex:1}}
+@media(max-width:560px){header{padding:0 14px}.brand{font-size:16px}main{padding:14px 12px 28px}.toolbar>*{flex:1}.keybox{display:flex}.keybox input{width:100%;min-width:0}.grid{gap:8px}.card{padding:11px;min-height:80px}.value{font-size:19px}.panel{padding:12px}#chart{height:350px}.watchlist{gap:7px}}
+</style>
+</head>
+<body>
+<header><div class="brand"><div class="logo">OB</div> ORDERBLOCK <span style="color:#27d99a">AI TRADING</span></div><span class="tag">FOREX • DEMO V1.5</span><span class="tag" id="runtimeStatus">JS NÃO CONFIRMADO</span></header>
+<noscript><div style="margin:14px;padding:14px;border:1px solid #a87928;border-radius:10px;background:#211d12;color:#f1d27b">JavaScript está desativado neste visualizador. Os botões e o gráfico só funcionam em um navegador com JavaScript habilitado, preferencialmente Safari com a página publicada em HTTPS.</div></noscript>
+<main>
+  <div class="toolbar">
+    <select id="symbol">
+      <option>EUR/USD</option><option>GBP/USD</option><option>USD/JPY</option><option>AUD/USD</option><option>USD/CAD</option><option>USD/CHF</option><option>NZD/USD</option>
+    </select>
+    <select id="interval"><option value="1min">1 minuto</option><option value="5min">5 minutos</option><option value="15min" selected>15 minutos</option><option value="1h">1 hora</option><option value="4h">4 horas</option><option value="1day">1 dia</option></select>
+    <button id="load">Carregar análise</button><button id="refresh" class="secondary">Atualizar</button>
+    <span class="tag">PAPER TRADING • SEM CORRETORA</span>
+  </div>
+
+  <section class="grid">
+    <div class="card"><div class="kicker">Ativo selecionado</div><div class="value" id="activePair">EUR/USD</div><div class="sub" id="lastUpdate">Aguardando dados</div></div>
+    <div class="card"><div class="kicker">Último fechamento</div><div class="value" id="lastPrice">—</div><div class="sub" id="change">—</div></div>
+    <div class="card"><div class="kicker">Estrutura de mercado</div><div class="value neutral" id="structure">—</div><div class="sub">BOS / CHoCH por pivôs</div></div>
+    <div class="card"><div class="kicker">Viés estimado</div><div class="value neutral" id="bias">AGUARDANDO</div><div class="sub">Regra técnica, não previsão</div></div>
+  </section>
+
+  <div class="layout">
+    <section class="panel">
+      <div class="panelhead"><div><h2 id="chartTitle">EUR/USD · 15 minutos</h2><div class="sub">Candles OHLC • DEMO sintético (offline)</div></div><span class="tag" id="feedStatus">SEM DADOS</span></div>
+      <div id="chart"></div>
+      <div class="chartfoot"><span>Verde: candle de alta · Vermelho: candle de baixa</span><span>SMC: níveis aproximados calculados sobre OHLC</span></div>
+    </section>
+    <aside class="side">
+      <section class="panel">
+        <div class="panelhead"><h2>ANÁLISE SMC</h2><span class="tag">AUTO</span></div>
+        <div class="signal">
+          <div class="signalrow"><b>Direção identificada</b><span id="directionPill" class="pill wait">AGUARDANDO</span></div>
+          <div class="sub" id="reason">Carregue dados para calcular estrutura e liquidez.</div>
+        </div>
+        <div style="height:14px"></div>
+        <div class="statlist">
+          <div class="stat"><span>Último swing high</span><strong id="swingHigh">—</strong></div>
+          <div class="stat"><span>Último swing low</span><strong id="swingLow">—</strong></div>
+          <div class="stat"><span>Liquidity high</span><strong id="liqHigh">—</strong></div>
+          <div class="stat"><span>Liquidity low</span><strong id="liqLow">—</strong></div>
+          <div class="stat"><span>Order Block recente</span><strong id="ob">—</strong></div>
+          <div class="stat"><span>Relação risco/retorno</span><strong>Configurar manualmente</strong></div>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panelhead"><h2>GESTÃO DE RISCO</h2><span class="tag">SIMULADOR</span></div>
+        <div class="statlist">
+          <label class="sub">Saldo da conta (USD)<input id="balance" type="number" value="1000" min="1" style="width:100%;margin-top:5px"></label>
+          <label class="sub">Risco por operação (%)<input id="risk" type="number" value="0.5" min="0.1" max="2" step="0.1" style="width:100%;margin-top:5px"></label>
+          <div class="stat"><span>Risco máximo estimado</span><strong id="riskCash">$5.00</strong></div>
+        </div>
+        <div class="notice">Ferramenta educacional. Não envia ordens, não recomenda compra/venda e não garante resultados. Confirme spread, pip value e tamanho do lote na corretora antes de qualquer operação.</div>
+      </section>
+    </aside>
+  </div>
+
+  <section class="panel" style="margin-top:14px">
+    <div class="panelhead"><h2>WATCHLIST FOREX</h2><span class="sub">Selecione um par para analisar</span></div>
+    <div class="watchlist" id="watchlist"></div>
+  </section>
+
+  <section class="panel" style="margin-top:14px" id="paperPanel">
+    <div class="panelhead"><div><h2>AI PAPER TRADING ENGINE</h2><div class="sub">Execução simulada • sem conexão com corretora</div></div><span class="pill wait" id="engineStatus">PARADO</span></div>
+    <div class="toolbar" style="margin-bottom:12px">
+      <button id="startDemo">INICIAR ROBÔS DEMO</button>
+      <button id="stopDemo" class="secondary" disabled>STOP ALL</button>
+      <button id="resetDemo" class="secondary">RESET CONTA</button>
+    </div>
+    <div class="grid" style="margin-bottom:12px">
+      <div class="card"><div class="kicker">Equity DEMO</div><div class="value" id="demoEquity">US$ 10,000.00</div><div class="sub">Saldo inicial virtual</div></div>
+      <div class="card"><div class="kicker">Resultado realizado</div><div class="value" id="demoPnl">US$ 0.00</div><div class="sub" id="demoWinRate">0 operações</div></div>
+      <div class="card"><div class="kicker">Posição aberta</div><div class="value" id="demoPosition">NENHUMA</div><div class="sub" id="demoPositionInfo">Aguardando sinal</div></div>
+      <div class="card"><div class="kicker">Drawdown máximo</div><div class="value" id="demoDrawdown">0.00%</div><div class="sub">Desde o pico de equity</div></div>
+    </div>
+    <div class="panelhead"><h2>PAINEL DOS AGENTES</h2><span class="sub">Estados operacionais</span></div>
+    <div class="watchlist" id="agentsGrid">
+      <div class="pair"><b>01 · SMC SCANNER</b><small id="agent1">Aguardando candles</small></div>
+      <div class="pair"><b>02 · TREND ANALYST</b><small id="agent2">Aguardando candles</small></div>
+      <div class="pair"><b>03 · AI DECISION</b><small id="agent3">Aguardando consenso</small></div>
+      <div class="pair"><b>04 · RISK MANAGER</b><small id="agent4">Regras carregadas</small></div>
+      <div class="pair"><b>05 · EXECUTION BOT</b><small id="agent5">Execução desabilitada</small></div>
+      <div class="pair"><b>06 · PERFORMANCE AI</b><small id="agent6">Aguardando operações</small></div>
+    </div>
+    <div class="panelhead" style="margin-top:16px"><h2>HISTÓRICO DE OPERAÇÕES</h2><span class="sub">Últimas 20 operações simuladas</span></div>
+    <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px" id="tradeTable"><thead><tr style="color:#8ca69d;text-align:left"><th style="padding:9px">Hora</th><th>Par</th><th>Lado</th><th>Entrada</th><th>Saída</th><th>Resultado</th><th>Motivo</th></tr></thead><tbody id="tradeRows"><tr><td colspan="7" style="padding:12px;color:#8ca69d">Nenhuma operação ainda.</td></tr></tbody></table></div>
+    <div class="notice">AMBIENTE DE TESTE: os preços são gerados matematicamente e NÃO representam cotações reais. O motor de simulação usa EUR/USD, risco de 0,5% por operação, limite diário de 2%, uma posição por vez e alvo inicial de 2R. Resultados simulados não demonstram rentabilidade futura.</div>
+  </section>
+  <div class="log" id="log">DEMO v1.5 pronta. Aguardando execução do JavaScript.</div>
+  <div class="footer">OrderBlock AI Trading v1.5 • Dados externos sujeitos a limites, disponibilidade e condições do provedor • Gráficos por TradingView Lightweight Charts</div>
+</main>
+<script>
+/* Adaptador de gráfico em Canvas para funcionar inclusive na pré-visualização do iPhone. */
+window.LightweightCharts = (() => {
+  const CandlestickSeries = {};
+  function createChart(container, initial={}) {
+    const canvas=document.createElement('canvas');
+    canvas.setAttribute('role','img'); canvas.setAttribute('aria-label','Gráfico de candles DEMO');
+    canvas.style.cssText='display:block;width:100%;height:100%;touch-action:pan-y';
+    container.innerHTML=''; container.appendChild(canvas);
+    const ctx=canvas.getContext('2d'); if(!ctx) throw new Error('Canvas 2D indisponível neste navegador.'); let data=[],lines=[],opts=initial;
+    function draw(){
+      const w=Math.max(280,container.clientWidth||320), h=Math.max(260,container.clientHeight||350), dpr=Math.min(2,window.devicePixelRatio||1);
+      canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
+      ctx.clearRect(0,0,w,h);ctx.fillStyle='#0b1714';ctx.fillRect(0,0,w,h);
+      if(!data.length){ctx.fillStyle='#8ca69d';ctx.font='14px system-ui';ctx.fillText('Aguardando candles DEMO…',18,35);return}
+      const pad={l:12,r:62,t:16,b:26}, cw=w-pad.l-pad.r,ch=h-pad.t-pad.b;
+      let lo=Math.min(...data.map(x=>x.low),...lines.map(x=>x.price)), hi=Math.max(...data.map(x=>x.high),...lines.map(x=>x.price));
+      if(!Number.isFinite(lo)||!Number.isFinite(hi)){return} const extra=(hi-lo)*.08||.0001;lo-=extra;hi+=extra;
+      const y=v=>pad.t+(hi-v)/(hi-lo)*ch;
+      ctx.strokeStyle='#172b25';ctx.lineWidth=1;ctx.fillStyle='#91aaa1';ctx.font='10px system-ui';
+      for(let k=0;k<=5;k++){let yy=pad.t+ch*k/5;ctx.beginPath();ctx.moveTo(pad.l,yy);ctx.lineTo(w-pad.r,yy);ctx.stroke();let val=hi-(hi-lo)*k/5;ctx.fillText(val.toFixed(hi>10?3:5),w-pad.r+5,yy+3)}
+      for(let k=0;k<=6;k++){let xx=pad.l+cw*k/6;ctx.beginPath();ctx.moveTo(xx,pad.t);ctx.lineTo(xx,pad.t+ch);ctx.stroke()}
+      lines.forEach(line=>{let yy=y(line.price);ctx.strokeStyle=line.color||'#e6bd58';ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(pad.l,yy);ctx.lineTo(w-pad.r,yy);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=line.color||'#e6bd58';ctx.fillText(line.title||'',pad.l+4,Math.max(10,yy-4))});
+      const step=cw/data.length, body=Math.max(2,Math.min(9,step*.64));
+      data.forEach((c,i)=>{let x=pad.l+i*step+step/2,up=c.close>=c.open,color=up?'#20d695':'#ff5574';ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,y(c.high));ctx.lineTo(x,y(c.low));ctx.stroke();let top=y(Math.max(c.open,c.close)),bottom=y(Math.min(c.open,c.close));ctx.fillRect(x-body/2,top,body,Math.max(1,bottom-top))});
+      ctx.fillStyle='#91aaa1';ctx.fillText('Candles: '+data.length,pad.l+3,h-8);
+    }
+    const series={setData(v){data=v.slice();draw()},update(v){if(data.length&&data[data.length-1].time===v.time)data[data.length-1]=v;else data.push(v);if(data.length>320)data.shift();draw()},createPriceLine(v){const o={...v};lines.push(o);draw();return o},removePriceLine(o){lines=lines.filter(x=>x!==o);draw()}};
+    return {addSeries(){return series},timeScale(){return{fitContent(){draw()}}},applyOptions(v){opts={...opts,...v};draw()},_redraw:draw};
+  }
+  return {CandlestickSeries,createChart};
+})();
+</script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const runtime=$('runtimeStatus'); if(runtime){runtime.textContent='JAVASCRIPT ATIVO';runtime.style.borderColor='#20d695';runtime.style.color='#20d695';}
+  const pairs = ['EUR/USD','GBP/USD','USD/JPY','AUD/USD','USD/CAD','USD/CHF','NZD/USD'];
+  let chart, candles, priceLines=[], bars=[], active='EUR/USD', timer=null;
+  let demoRunning=false, demoEquity=10000, demoInitial=10000, demoPeak=10000, demoPosition=null, demoTrades=[], demoDayStart=10000, demoDayKey='', demoCooldown=0, demoTick=0;
+  const DEMO_RISK=0.005, DAILY_STOP=0.02, MAX_TRADES_PER_DAY=8, SPREAD=0.00008;
+  function log(msg){$('log').textContent=msg}
+  function fmt(n){return Number.isFinite(n)?n.toFixed(active.includes('JPY')?3:5):'—'}
+  function initChart(){
+    if(!window.LightweightCharts){log('Não foi possível carregar a biblioteca de gráficos. Verifique sua conexão.');return}
+    const el=$('chart');
+    chart=LightweightCharts.createChart(el,{width:el.clientWidth,height:el.clientHeight,layout:{background:{type:'solid',color:'#0b1714'},textColor:'#91aaa1'},grid:{vertLines:{color:'#172b25'},horzLines:{color:'#172b25'}},rightPriceScale:{borderColor:'#29443b'},timeScale:{borderColor:'#29443b',timeVisible:true,secondsVisible:false},crosshair:{mode:0}});
+    candles=chart.addSeries(LightweightCharts.CandlestickSeries,{upColor:'#20d695',downColor:'#ff5574',borderUpColor:'#20d695',borderDownColor:'#ff5574',wickUpColor:'#20d695',wickDownColor:'#ff5574'});
+    if(window.ResizeObserver)new ResizeObserver(()=>chart.applyOptions({width:el.clientWidth,height:el.clientHeight})).observe(el);else window.addEventListener('resize',()=>chart.applyOptions({width:el.clientWidth,height:el.clientHeight}));
+  }
+  function clearLines(){priceLines.forEach(x=>{try{candles.removePriceLine(x)}catch(e){}});priceLines=[]}
+  function line(price,color,title,style=2){if(!Number.isFinite(price))return;priceLines.push(candles.createPriceLine({price,color,lineWidth:1,lineStyle:style,axisLabelVisible:true,title}))}
+  function pivots(data,span=3){
+    const highs=[],lows=[];
+    for(let i=span;i<data.length-span;i++){
+      let hi=true,lo=true;
+      for(let j=i-span;j<=i+span;j++){if(j===i)continue;if(data[j].high>=data[i].high)hi=false;if(data[j].low<=data[i].low)lo=false}
+      if(hi)highs.push({i,p:data[i].high});if(lo)lows.push({i,p:data[i].low});
+    }
+    return {highs,lows};
+  }
+  function analyze(data){
+    const {highs,lows}=pivots(data);
+    const last=data[data.length-1], prevHigh=highs.at(-1),prevLow=lows.at(-1);
+    const close=last.close;
+    let structure='RANGE',bias='NEUTRO',reason='Sem rompimento confirmado da estrutura recente.';
+    if(prevHigh&&close>prevHigh.p){structure='BOS ALTA';bias='BULLISH';reason='Fechamento acima do último swing high identificado (BOS de alta).'}
+    else if(prevLow&&close<prevLow.p){structure='BOS BAIXA';bias='BEARISH';reason='Fechamento abaixo do último swing low identificado (BOS de baixa).'}
+    else if(highs.length>=2&&lows.length>=2){
+      const hh=highs.at(-1).p>highs.at(-2).p, hl=lows.at(-1).p>lows.at(-2).p;
+      const lh=highs.at(-1).p<highs.at(-2).p, ll=lows.at(-1).p<lows.at(-2).p;
+      if(hh&&hl){bias='BULLISH';reason='Sequência recente de topos e fundos ascendentes.'}
+      if(lh&&ll){bias='BEARISH';reason='Sequência recente de topos e fundos descendentes.'}
+    }
+    // equal highs/lows approximate liquidity pools
+    const tolerance=close*(active.includes('JPY')?0.0005:0.00008);
+    const equalHighs=highs.filter(x=>highs.some(y=>y.i!==x.i&&Math.abs(y.p-x.p)<=tolerance));
+    const equalLows=lows.filter(x=>lows.some(y=>y.i!==x.i&&Math.abs(y.p-x.p)<=tolerance));
+    // heuristic OB: last opposite candle before the latest structure break
+    let ob=null,breakIndex=-1,breakDir=null;
+    for(let i=Math.max(10,data.length-80);i<data.length;i++){
+      const ph=highs.filter(x=>x.i<i).at(-1),pl=lows.filter(x=>x.i<i).at(-1);
+      if(ph&&data[i].close>ph.p){breakIndex=i;breakDir='bull';}
+      if(pl&&data[i].close<pl.p){breakIndex=i;breakDir='bear';}
+    }
+    if(breakIndex>0&&breakDir){
+      for(let i=breakIndex-1;i>=Math.max(0,breakIndex-12);i--){
+        const c=data[i],opposite=breakDir==='bull'?c.close<c.open:c.close>c.open;
+        if(opposite){ob={dir:breakDir,low:c.low,high:c.high,index:i};break}
+      }
+    }
+    return {highs,lows,prevHigh,prevLow,structure,bias,reason,liqH:equalHighs.at(-1)?.p,liqL:equalLows.at(-1)?.p,ob};
+  }
+  function drawAnalysis(a){
+    clearLines();
+    if(a.prevHigh)line(a.prevHigh.p,'#e6bd58','Swing High',2);
+    if(a.prevLow)line(a.prevLow.p,'#e6bd58','Swing Low',2);
+    if(a.liqH)line(a.liqH,'#ff9d54','Liquidity H',1);
+    if(a.liqL)line(a.liqL,'#ff9d54','Liquidity L',1);
+    if(a.ob){line(a.ob.high,a.ob.dir==='bull'?'#20d695':'#ff5574','OB topo',1);line(a.ob.low,a.ob.dir==='bull'?'#20d695':'#ff5574','OB base',1)}
+    $('structure').textContent=a.structure;$('structure').className='value '+(a.bias==='BULLISH'?'positive':a.bias==='BEARISH'?'negative':'neutral');
+    $('bias').textContent=a.bias;$('bias').className='value '+(a.bias==='BULLISH'?'positive':a.bias==='BEARISH'?'negative':'neutral');
+    $('directionPill').textContent=a.bias;$('directionPill').className='pill '+(a.bias==='BULLISH'?'bull':a.bias==='BEARISH'?'bear':'wait');
+    $('reason').textContent=a.reason;
+    $('swingHigh').textContent=a.prevHigh?fmt(a.prevHigh.p):'—';$('swingLow').textContent=a.prevLow?fmt(a.prevLow.p):'—';
+    $('liqHigh').textContent=a.liqH?fmt(a.liqH):'Não identificado';$('liqLow').textContent=a.liqL?fmt(a.liqL):'Não identificado';
+    $('ob').textContent=a.ob?(a.ob.dir.toUpperCase()+' '+fmt(a.ob.low)+'–'+fmt(a.ob.high)):'Não identificado';
+  }
+  function load(){
+    if(!candles){log('A biblioteca do gráfico não carregou. Abra a plataforma em um navegador com internet, preferencialmente pelo Safari em um endereço HTTPS.');$('feedStatus').textContent='ERRO NO GRÁFICO';return}
+    if(demoRunning){log('Pare os robôs antes de trocar o ativo ou período.');return}
+    active=$('symbol').value;
+    const interval=$('interval').value;
+    const seconds=({'1min':60,'5min':300,'15min':900,'1h':3600,'4h':14400,'1day':86400})[interval]||900;
+    bars=syntheticHistory(seconds);
+    candles.setData(bars);
+    chart.timeScale().fitContent();
+    const a=analyze(bars);drawAnalysis(a);
+    const last=bars.at(-1),first=bars[0],pct=(last.close-first.open)/first.open*100;
+    $('activePair').textContent=active;
+    $('chartTitle').textContent=active+' · '+$('interval').selectedOptions[0].textContent;
+    $('lastPrice').textContent=fmt(last.close);
+    $('change').textContent=(pct>=0?'+':'')+pct.toFixed(3)+'% no histórico DEMO';
+    $('lastUpdate').textContent='DEMO sintético · '+new Date().toLocaleTimeString('pt-BR');
+    $('feedStatus').textContent='DEMO SINTÉTICO';$('feedStatus').style.color='#e9bb57';
+    $('chart').setAttribute('aria-label','Gráfico demonstrativo com dados sintéticos');
+    renderWatchlist();
+    log('Análise carregada com candles SINTÉTICOS. Não são cotações reais de mercado. Use INICIAR ROBÔS DEMO para atualizar os candles automaticamente.');
+  }
+  function renderWatchlist(){
+    $('watchlist').innerHTML=pairs.map(p=>`<div class="pair ${p===active?'active':''}" data-pair="${p}"><span class="dir">${p===active?'SELECIONADO':'FX'}</span><b>${p}</b><small>Selecionar par</small></div>`).join('');
+    document.querySelectorAll('.pair').forEach(el=>el.addEventListener('click',()=>{$('symbol').value=el.dataset.pair;load()}));
+  }
+  $('load').addEventListener('click',load);$('refresh').addEventListener('click',load);
+  $('symbol').addEventListener('change',()=>{active=$('symbol').value;load()});$('interval').addEventListener('change',load);
+  function riskCalc(){const b=Math.max(0,+$('balance').value||0),r=Math.max(0,+$('risk').value||0);$('riskCash').textContent='$'+(b*r/100).toFixed(2)}
+  $('balance').addEventListener('input',riskCalc);$('risk').addEventListener('input',riskCalc);
+  function money(v){return 'US$ '+Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+  function ema(data,period){let k=2/(period+1),v=data.slice(0,period).reduce((a,x)=>a+x.close,0)/period;for(let i=period;i<data.length;i++)v=data[i].close*k+v*(1-k);return v}
+  function atr(data,n=14){let a=[];for(let i=Math.max(1,data.length-n);i<data.length;i++){let p=data[i-1].close,c=data[i];a.push(Math.max(c.high-c.low,Math.abs(c.high-p),Math.abs(c.low-p)))}return a.reduce((x,y)=>x+y,0)/(a.length||1)}
+  function syntheticHistory(step=900){
+    const seeds={'EUR/USD':1.0850,'GBP/USD':1.2700,'USD/JPY':150.00,'AUD/USD':0.6550,'USD/CAD':1.3650,'USD/CHF':0.8850,'NZD/USD':0.6100};
+    let price=seeds[active]||1.0850,scale=active.includes('JPY')?0.018:0.00018;
+    let now=Math.floor(Date.now()/step)*step-249*step,out=[];
+    for(let i=0;i<250;i++){
+      let drift=Math.sin(i/19)*scale*.12+(Math.random()-.49)*scale;
+      let o=price,c=o+drift,h=Math.max(o,c)+Math.random()*scale*.55,l=Math.min(o,c)-Math.random()*scale*.55;
+      out.push({time:now+i*step,open:o,high:h,low:l,close:c});price=c;
+    }
+    return out;
+  }
+  function setAgent(id,msg,ok=true){const el=$('agent'+id);if(el){el.textContent=msg;el.style.color=ok?'#75dcb4':'#f0c66b'}}
+  function updateDemoStats(){let wins=demoTrades.filter(t=>t.pnl>0).length,losses=demoTrades.filter(t=>t.pnl<=0).length;let dd=demoPeak?((demoPeak-demoEquity)/demoPeak*100):0;$('demoEquity').textContent=money(demoEquity);$('demoPnl').textContent=money(demoEquity-demoInitial);$('demoPnl').className='value '+(demoEquity>=demoInitial?'positive':'negative');$('demoWinRate').textContent=demoTrades.length+' operações • '+(demoTrades.length?(wins/demoTrades.length*100).toFixed(1):'0.0')+'% vencedoras';$('demoDrawdown').textContent=dd.toFixed(2)+'%';$('demoPosition').textContent=demoPosition?(demoPosition.side==='BUY'?'COMPRA':'VENDA'):'NENHUMA';$('demoPositionInfo').textContent=demoPosition?('Entrada '+fmt(demoPosition.entry)+' · SL '+fmt(demoPosition.sl)+' · TP '+fmt(demoPosition.tp)):'Aguardando sinal';}
+  function renderTrades(){let rows=demoTrades.slice(-20).reverse();$('tradeRows').innerHTML=rows.length?rows.map(t=>`<tr><td>${t.time}</td><td>EUR/USD</td><td style="color:${t.side==='BUY'?'#20d695':'#ff5574'}">${t.side}</td><td>${t.entry.toFixed(5)}</td><td>${t.exit.toFixed(5)}</td><td style="color:${t.pnl>=0?'#20d695':'#ff5574'}">${money(t.pnl)}</td><td>${t.reason}</td></tr>`).join(''):'<tr><td colspan="7" style="padding:12px;color:#8ca69d">Nenhuma operação ainda.</td></tr>'}
+  function closeDemoPosition(price,reason){if(!demoPosition)return;let p=demoPosition,exit=price+(p.side==='BUY'?-SPREAD/2:SPREAD/2),pnl=(p.side==='BUY'?exit-p.entry:p.entry-exit)*p.units;demoEquity+=pnl;demoPeak=Math.max(demoPeak,demoEquity);demoTrades.push({time:new Date().toLocaleTimeString('pt-BR'),side:p.side,entry:p.entry,exit,pnl,reason});demoPosition=null;demoCooldown=3;renderTrades();updateDemoStats();setAgent(5,'Última ordem encerrada: '+reason);setAgent(6,'Resultado acumulado: '+money(demoEquity-demoInitial));}
+  function tryDemoEntry(a){let trendUp=ema(bars,9)>ema(bars,21),trendDown=ema(bars,9)<ema(bars,21);setAgent(1,a.ob?'Order Block heurístico detectado':'Sem OB confirmado',!!a.ob);setAgent(2,trendUp?'Tendência EMA de alta':trendDown?'Tendência EMA de baixa':'Tendência lateral');let consensus=(a.bias==='BULLISH'&&trendUp&&a.ob?.dir==='bull')||(a.bias==='BEARISH'&&trendDown&&a.ob?.dir==='bear');setAgent(3,consensus?'Confluência técnica encontrada':'Sem consenso; não operar',consensus);if(demoPosition||!consensus||demoCooldown>0)return;let today=new Date().toISOString().slice(0,10);if(today!==demoDayKey){demoDayKey=today;demoDayStart=demoEquity;demoTrades=[];renderTrades()}let dayLoss=(demoDayStart-demoEquity)/demoDayStart;if(dayLoss>=DAILY_STOP||demoTrades.length>=MAX_TRADES_PER_DAY){setAgent(4,'Bloqueio diário de risco ativo',false);return}let riskCash=demoEquity*DEMO_RISK,vol=atr(bars),distance=Math.max(vol*1.5,0.00035),entry=bars.at(-1).close+(a.bias==='BULLISH'?SPREAD/2:-SPREAD/2),side=a.bias==='BULLISH'?'BUY':'SELL',units=riskCash/distance;demoPosition={side,entry,units,sl:entry+(side==='BUY'?-distance:distance),tp:entry+(side==='BUY'?distance*2:-distance*2),riskCash};setAgent(4,'Risco 0,5% validado; perda diária máx. 2%');setAgent(5,'Ordem DEMO aberta: '+side);updateDemoStats();}
+  function demoStep(){if(!demoRunning)return;demoTick++;let last=bars.at(-1),o=last.close,drift=(Math.random()-.49)*0.00034+Math.sin(demoTick/7)*0.000025,c=o+drift,h=Math.max(o,c)+Math.random()*0.00010,l=Math.min(o,c)-Math.random()*0.00010;let step=({'1min':60,'5min':300,'15min':900,'1h':3600,'4h':14400,'1day':86400})[$('interval').value]||900;let t=last.time+step;bars.push({time:t,open:o,high:h,low:l,close:c});if(bars.length>300)bars.shift();candles.update(bars.at(-1));let a=analyze(bars);drawAnalysis(a);if(demoPosition){let p=demoPosition;if(p.side==='BUY'&&l<=p.sl)closeDemoPosition(p.sl,'STOP LOSS');else if(p.side==='BUY'&&h>=p.tp)closeDemoPosition(p.tp,'TAKE PROFIT');else if(p.side==='SELL'&&h>=p.sl)closeDemoPosition(p.sl,'STOP LOSS');else if(p.side==='SELL'&&l<=p.tp)closeDemoPosition(p.tp,'TAKE PROFIT')}if(demoCooldown>0)demoCooldown--;setAgent(4,'Risco 0,5% • stop diário 2%');tryDemoEntry(a);$('lastPrice').textContent=fmt(c);$('lastUpdate').textContent='DEMO sintético · '+new Date().toLocaleTimeString('pt-BR');$('feedStatus').textContent='DEMO SINTÉTICO';$('feedStatus').style.color='#e9bb57';updateDemoStats();}
+  function startDemo(){if(demoRunning)return;if(!candles){log('Gráfico indisponível. Verifique a conexão para carregar a biblioteca de candles.');return}if(active!=='EUR/USD'){$('symbol').value='EUR/USD';active='EUR/USD'}bars=syntheticHistory();candles.setData(bars);chart.timeScale().fitContent();demoRunning=true;$('engineStatus').textContent='EM EXECUÇÃO';$('engineStatus').className='pill bull';$('startDemo').disabled=true;$('stopDemo').disabled=false;$('symbol').disabled=true;$('interval').disabled=true;$('load').disabled=true;$('refresh').disabled=true;$('feedStatus').textContent='DEMO SINTÉTICO';$('feedStatus').style.color='#e9bb57';drawAnalysis(analyze(bars));setAgent(5,'Robô de execução DEMO habilitado');setAgent(6,'Monitorando métricas');log('Robôs iniciados em PAPER TRADING. Preços sintéticos; nenhuma ordem real será enviada.');updateDemoStats();timer=setInterval(demoStep,2500)}
+  function stopDemo(){demoRunning=false;if(timer)clearInterval(timer);timer=null;if(demoPosition)closeDemoPosition(bars.at(-1).close,'STOP ALL / ENCERRAMENTO MANUAL');$('engineStatus').textContent='PARADO';$('engineStatus').className='pill wait';$('startDemo').disabled=false;$('stopDemo').disabled=true;$('symbol').disabled=false;$('interval').disabled=false;$('load').disabled=false;$('refresh').disabled=false;setAgent(5,'Execução parada pelo usuário',false);log('STOP ALL acionado. Motor de simulação parado; nenhuma conexão com corretora existe.')}
+  function resetDemo(){stopDemo();demoEquity=demoInitial=demoPeak=demoDayStart=10000;demoPosition=null;demoTrades=[];demoCooldown=0;demoTick=0;renderTrades();updateDemoStats();setAgent(1,'Aguardando candles');setAgent(2,'Aguardando candles');setAgent(3,'Aguardando consenso');setAgent(4,'Regras carregadas');setAgent(5,'Execução desabilitada');setAgent(6,'Aguardando operações');log('Conta DEMO reiniciada para US$ 10.000,00.')}
+  $('startDemo').addEventListener('click',startDemo);$('stopDemo').addEventListener('click',stopDemo);$('resetDemo').addEventListener('click',resetDemo);
+    try {
+    initChart();renderWatchlist();riskCalc();
+    updateDemoStats();
+    if(candles) load();
+    if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+    } catch(err) {
+      if(runtime){runtime.textContent='ERRO NO JAVASCRIPT';runtime.style.color='#ff5574';runtime.style.borderColor='#ff5574';}
+      log('Falha ao iniciar: '+(err && err.message ? err.message : String(err)));
+      console.error('OrderBlock startup error',err);
+    }
+})();
+</script>
+</body>
+</html>

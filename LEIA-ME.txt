@@ -1,0 +1,21 @@
+ORDERBLOCK AI TRADING — DEMO v1.5
+
+DIAGNÓSTICO
+- Indicador JAVASCRIPT ATIVO aparece somente quando o código inicia.
+- Mensagem noscript explica quando o visualizador bloqueia JavaScript.
+- Erros de inicialização são apresentados no painel de log.
+- Gráfico Canvas local, sem dependência de CDN.
+- Atualização e Paper Trading usam candles sintéticos, nunca cotações reais.
+
+IMPORTANTE SOBRE O IPHONE
+A pré-visualização de arquivos pode exibir HTML sem executar scripts. Nesse caso, os botões ficam inertes e o gráfico permanece vazio. Publique TODOS os arquivos desta pasta em HTTPS e abra o endereço no Safari. Não abra index.html pela pré-visualização do anexo. Confirme JAVASCRIPT ATIVO e os candles no gráfico.
+
+TESTE
+1. Publique index.html, manifest.json, sw.js e os ícones em hospedagem HTTPS.
+2. Abra o endereço HTTPS no Safari.
+3. Confirme JAVASCRIPT ATIVO.
+4. Atualizar gera nova série sintética.
+5. INICIAR ROBÔS DEMO atualiza a simulação; STOP ALL interrompe.
+
+SEM DADOS REAIS
+Somente PAPER TRADING com preços sintéticos. Nenhuma ordem é enviada e nenhum feed Forex real está conectado.
